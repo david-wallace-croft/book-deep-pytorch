@@ -1,7 +1,9 @@
-use ::candle_core::{DType, Device, IndexOp, Module, Result, Tensor};
+use ::candle_core::{DType, Device, IndexOp, Module, Result, Tensor, Var};
 use ::candle_datasets::vision::{Dataset, cifar};
 use ::candle_nn::var_builder::{SimpleBackend, VarBuilderArgs};
-use ::candle_nn::{Sequential, VarBuilder, VarMap};
+use ::candle_nn::{
+  AdamW, Optimizer, ParamsAdamW, Sequential, VarBuilder, VarMap, loss,
+};
 // use ::std::fs::File;
 // use ::std::io::{BufRead, BufReader};
 use ::std::path::{Path, PathBuf};
@@ -116,11 +118,61 @@ fn main() -> ::anyhow::Result<()> {
 
   println!("label_tensor:\n{label_tensor}\n");
 
-  let loss = ::candle_nn::loss::nll(&out, &label_tensor)?;
+  let loss = loss::nll(&out, &label_tensor)?;
 
   println!("loss:\n{loss}\n");
 
+  // page 189
+
+  let var_vec: Vec<Var> = var_map.all_vars();
+
+  let params_adam_w: ParamsAdamW = ParamsAdamW {
+    // beta1: 0.9,
+    // beta2: 0.999,
+    // eps: 1e-8,
+    lr: 1e-3,
+    weight_decay: 0.,
+    ..Default::default()
+  };
+
+  let mut optimizer: AdamW = AdamW::new(var_vec, params_adam_w)?;
+
+  let n_epochs: usize = 1_000;
+
+  let loss_fn = loss::nll;
+
+  let (cifar2_images, cifar2_labels) = load_cifar2()?;
+
+  println!("cifar2_images:\n{cifar2_images:?}\n");
+
+  println!("cifar2_labels:\n{cifar2_labels:?}\n");
+
+  training_loop(
+    n_epochs,
+    &mut optimizer,
+    &model,
+    loss_fn,
+    &cifar2_images,
+    &cifar2_labels,
+  )?;
+
   Ok(())
+}
+
+fn load_cifar2() -> Result<(Tensor, Tensor)> {
+  let dataset: Dataset = load_dataset()?;
+
+  let Dataset {
+    train_images: cifar10,
+    train_labels: cifar10_labels,
+    test_images: _cifar10_val,
+    test_labels: _cifar10_val_labels,
+    labels: _label_count,
+  } = dataset;
+
+  let cifar2: (Tensor, Tensor) = make_cifar2(&cifar10, &cifar10_labels)?;
+
+  Ok(cifar2)
 }
 
 fn load_dataset() -> Result<Dataset> {
@@ -138,23 +190,7 @@ fn load_dataset() -> Result<Dataset> {
 }
 
 fn load_first_cifar2() -> Result<(Tensor, u8)> {
-  let dataset: Dataset = load_dataset()?;
-
-  let Dataset {
-    train_images: cifar10,
-    train_labels: cifar10_labels,
-    test_images: _cifar10_val,
-    test_labels: _cifar10_val_labels,
-    labels: _label_count,
-  } = dataset;
-
-  let cifar2: (Tensor, Tensor) = make_cifar2(&cifar10, &cifar10_labels)?;
-
-  let (cifar2_images, cifar2_labels) = cifar2;
-
-  // println!("cifar2_images:\n{cifar2_images:?}\n");
-
-  // println!("cifar2_labels:\n{cifar2_labels}\n");
+  let (cifar2_images, cifar2_labels) = load_cifar2()?;
 
   let first_cifar2_image: Tensor = cifar2_images.i(0)?;
 
@@ -254,4 +290,48 @@ fn softmax(x: &Tensor) -> Result<Tensor> {
   let sum_exp = exp_x.sum_all()?;
 
   exp_x.broadcast_div(&sum_exp)
+}
+
+fn training_loop<F, M: Module, O: Optimizer>(
+  n_epochs: usize,
+  optimizer: &mut O,
+  model: &M,
+  loss_fn: F,
+  cifar2_images: &Tensor,
+  cifar2_labels: &Tensor,
+) -> Result<()>
+where
+  F: Fn(&Tensor, &Tensor) -> ::candle_core::Result<Tensor>,
+{
+  for epoch in 1..=n_epochs {
+    for index in 0..10_000 {
+      let cifar2_image: Tensor = cifar2_images.i(index)?;
+
+      let cifar2_label: u8 = cifar2_labels.i(index)?.to_scalar()?;
+
+      // println!("cifar2_label: {cifar2_label}\n");
+
+      let img_batch: Tensor = cifar2_image.flatten_all()?.unsqueeze(0)?;
+
+      let out: Tensor = model.forward(&img_batch)?;
+
+      // println!("out:\n{out}\n");
+
+      let label_tensor = Tensor::new(&[u32::from(cifar2_label)], &Device::Cpu)?;
+
+      let loss_tensor: Tensor = loss_fn(&out, &label_tensor)?;
+
+      // println!("loss:\n{loss}\n");
+
+      optimizer.backward_step(&loss_tensor)?;
+
+      let loss: f32 = loss_tensor.to_scalar()?;
+
+      println!(
+        "Epoch {epoch}, Index {index:04}, Label: {cifar2_label}, Loss {loss:.6}"
+      );
+    }
+  }
+
+  Ok(())
 }
