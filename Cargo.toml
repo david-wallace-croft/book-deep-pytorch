@@ -68,6 +68,7 @@ members = [
   "ch6-pr1",
   "ch6-pr2",
   "ch7-p172",
+  "ch7-p180",
 ]
 
 [workspace.dependencies]
