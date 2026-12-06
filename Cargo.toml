@@ -67,13 +67,15 @@ members = [
   "ch6-p164",
   "ch6-pr1",
   "ch6-pr2",
+  "ch7-p172",
 ]
 
 [workspace.dependencies]
-anyhow = "1.0.104"
+anyhow = "1.0.105"
 # autodiff = "=0.7.0"
 # autograd = "=1.1.1"
 candle-core = "0.11.1"
+candle-datasets = "0.11.1"
 candle-nn = "0.11.1"
 csv = "=1.4.0"
 dicom = "0.10.1"
@@ -82,7 +84,7 @@ image = "0.25.10"
 # ndarray = "=0.17.2"
 # ndarray-rand = "=0.16.0"
 plotters = "=0.3.7"
-rand = "=0.10.3"
+rand = "=0.10.4"
 # rand_distr = "=0.6.0"
 # rayon = "=1.12.0"
 tch = "=0.24.0"
