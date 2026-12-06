@@ -115,8 +115,6 @@ fn main() -> Result<()> {
 fn load_class_names() -> Result<Vec<String>> {
   let data_dir_path: PathBuf = make_data_dir_path();
 
-  // The binary version from https://www.cs.toronto.edu/~kriz/cifar.html
-
   let file_path: PathBuf = data_dir_path.join("batches.meta.txt");
 
   let file: File = File::open(file_path)?;
