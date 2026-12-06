@@ -1,15 +1,7 @@
-#![expect(unused)]
-
 use ::anyhow::Result;
-use ::candle_core::{DType, Device, IndexOp, Tensor, Var};
+use ::candle_core::{Device, IndexOp, Tensor};
 use ::candle_datasets::vision::{Dataset, cifar};
-use ::candle_nn::loss;
-use ::candle_nn::var_builder::{SimpleBackend, VarBuilderArgs};
-use ::candle_nn::{
-  AdamW, Module, Optimizer, ParamsAdamW, Sequential, VarBuilder, VarMap,
-};
-use ::csv::{Reader, ReaderBuilder, StringRecord};
-use ::std::fs::{self, File};
+use ::std::fs::File;
 use ::std::io::{BufRead, BufReader};
 use ::std::path::{Path, PathBuf};
 
@@ -57,7 +49,7 @@ fn main() -> Result<()> {
 
   println!("class_names[label]:\n{}\n", class_names[label as usize]);
 
-  save_tensor_as_image(&img, "img.png");
+  save_tensor_as_image(&img, "img.png")?;
 
   // page 177
 
@@ -107,7 +99,26 @@ fn main() -> Result<()> {
 
   println!("transformed_img:\n{transformed_img:?}\n");
 
-  save_tensor_as_image(&transformed_img, "transformed_img.png");
+  save_tensor_as_image(&transformed_img, "transformed_img.png")?;
+
+  // page 179
+
+  let cifar2: (Tensor, Tensor) = make_cifar2(&cifar10, &cifar10_labels)?;
+
+  let (cifar2_images, cifar2_labels) = cifar2;
+
+  println!("cifar2_images:\n{cifar2_images:?}\n");
+
+  println!("cifar2_labels:\n{cifar2_labels}\n");
+
+  let cifar2_val: (Tensor, Tensor) =
+    make_cifar2(&cifar10_val, &cifar10_val_labels)?;
+
+  let (cifar2_val_images, cifar2_val_labels) = cifar2_val;
+
+  println!("cifar2_val_images:\n{cifar2_val_images:?}\n");
+
+  println!("cifar2_val_labels:\n{cifar2_val_labels}\n");
 
   Ok(())
 }
@@ -115,7 +126,7 @@ fn main() -> Result<()> {
 fn load_class_names() -> Result<Vec<String>> {
   let data_dir_path: PathBuf = make_data_dir_path();
 
-  let file_path: PathBuf = data_dir_path.join("batches.meta.txt");
+  let file_path: PathBuf = data_dir_path.join(CLASS_NAMES_FILE);
 
   let file: File = File::open(file_path)?;
 
@@ -143,6 +154,47 @@ fn load_dataset() -> Result<Dataset> {
   let dataset: Dataset = cifar::load_dir(data_path)?;
 
   Ok(dataset)
+}
+
+fn make_cifar2(
+  cifar10_images: &Tensor,
+  cifar10_labels: &Tensor,
+) -> Result<(Tensor, Tensor)> {
+  #[expect(clippy::no_effect_underscore_binding)]
+  let _class_names: [&str; 2] = [
+    "airplane", "bird",
+  ];
+
+  let target_classes: [u8; 2] = [
+    0, 2,
+  ];
+
+  let cifar10_labels_vec: Vec<u8> = cifar10_labels.to_vec1()?;
+
+  let mut filtered_indices: Vec<u32> = Vec::new();
+
+  let mut cifar2_labels_vec: Vec<u8> = Vec::new();
+
+  for (index, &label) in cifar10_labels_vec.iter().enumerate() {
+    if let Some(new_label) = target_classes.iter().position(|&c| c == label) {
+      filtered_indices.push(u32::try_from(index)?);
+
+      cifar2_labels_vec.push(u8::try_from(new_label)?);
+    }
+  }
+
+  let count: usize = filtered_indices.len();
+
+  let indices_tensor: Tensor =
+    Tensor::from_vec(filtered_indices, count, &Device::Cpu)?;
+
+  let cifar2_images: Tensor =
+    cifar10_images.index_select(&indices_tensor, 0)?;
+
+  let cifar2_labels: Tensor =
+    Tensor::from_vec(cifar2_labels_vec, count, &Device::Cpu)?;
+
+  Ok((cifar2_images, cifar2_labels))
 }
 
 fn make_data_dir_path() -> PathBuf {
