@@ -45,7 +45,7 @@ fn main() -> Result<()> {
 
   let img: Tensor = cifar10.i(99)?;
 
-  println!("cifar10[99]:\n{img}\n");
+  println!("cifar10[99]:\n{img:?}\n");
 
   let label: u8 = cifar10_labels.i(99)?.to_scalar()?;
 
@@ -58,6 +58,24 @@ fn main() -> Result<()> {
   println!("class_names[label]:\n{}\n", class_names[label as usize]);
 
   save_tensor_as_image(&img);
+
+  // page 177
+
+  let imgs: Tensor = cifar10.permute([
+    1, 2, 3, 0,
+  ])?;
+
+  println!("imgs:\n{imgs:?}\n");
+
+  let reshaped: Tensor = imgs.reshape((3, 32 * 32 * 50_000))?;
+
+  let mean: Tensor = reshaped.mean(1)?;
+
+  println!("mean:\n{mean}\n");
+
+  let std: Tensor = reshaped.var(1)?.sqrt()?;
+
+  println!("std:\n{std}\n");
 
   Ok(())
 }
