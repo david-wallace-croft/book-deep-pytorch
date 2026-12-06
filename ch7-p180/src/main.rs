@@ -12,7 +12,7 @@ fn main() -> ::anyhow::Result<()> {
   let var_builder_args: VarBuilderArgs<'_, Box<dyn SimpleBackend>> =
     VarBuilder::from_varmap(&var_map, DType::F64, &Device::Cpu);
 
-  let _seq_model: Sequential = ::candle_nn::seq()
+  let _model: Sequential = ::candle_nn::seq()
     .add(::candle_nn::linear(
       3_072,
       512,

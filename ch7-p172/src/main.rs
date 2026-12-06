@@ -149,7 +149,7 @@ fn load_dataset() -> Result<Dataset> {
 
   // The binary version from https://www.cs.toronto.edu/~kriz/cifar.html
 
-  let data_path: PathBuf = cargo_manifest_dir_path.join("cifar-10-batches-bin");
+  let data_path: PathBuf = cargo_manifest_dir_path.join(DATA_DIR);
 
   let dataset: Dataset = cifar::load_dir(data_path)?;
 
