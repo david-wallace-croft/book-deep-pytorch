@@ -57,7 +57,7 @@ fn main() -> Result<()> {
 
   println!("class_names[label]:\n{}\n", class_names[label as usize]);
 
-  save_tensor_as_image(&img);
+  save_tensor_as_image(&img, "img.png");
 
   // page 177
 
@@ -67,15 +67,47 @@ fn main() -> Result<()> {
 
   println!("imgs:\n{imgs:?}\n");
 
-  let reshaped: Tensor = imgs.reshape((3, 32 * 32 * 50_000))?;
+  let imgs_reshaped: Tensor = imgs.reshape((3, 32 * 32 * 50_000))?;
 
-  let mean: Tensor = reshaped.mean(1)?;
+  let mean: Tensor = imgs_reshaped.mean(1)?;
 
   println!("mean:\n{mean}\n");
 
-  let std: Tensor = reshaped.var(1)?.sqrt()?;
+  let std: Tensor = imgs_reshaped.var(1)?.sqrt()?;
 
   println!("std:\n{std}\n");
+
+  // page 178
+
+  let mean_reshaped = mean.reshape((3, 1, 1, 1))?;
+
+  println!("mean_reshaped:\n{mean_reshaped}\n");
+
+  let mean_expanded = mean_reshaped.expand(imgs.shape())?;
+
+  println!("mean_expanded:\n{mean_expanded:?}\n");
+
+  let std_reshaped = std.reshape((3, 1, 1, 1))?;
+
+  println!("std_reshaped:\n{std_reshaped}\n");
+
+  let std_expanded = std_reshaped.expand(imgs.shape())?;
+
+  println!("std_expanded:\n{std_expanded:?}\n");
+
+  let deviation = imgs.sub(&mean_expanded)?;
+
+  println!("deviation:\n{deviation:?}\n");
+
+  let transformed_cifar10 = deviation.div(&std_expanded)?;
+
+  println!("transformed_cifar10:\n{transformed_cifar10:?}\n");
+
+  let transformed_img: Tensor = transformed_cifar10.i((.., .., .., 99))?;
+
+  println!("transformed_img:\n{transformed_img:?}\n");
+
+  save_tensor_as_image(&transformed_img, "transformed_img.png");
 
   Ok(())
 }
@@ -123,7 +155,10 @@ fn make_data_dir_path() -> PathBuf {
   cargo_manifest_dir_path.join(DATA_DIR)
 }
 
-fn save_tensor_as_image(chw_image_tensor: &Tensor) -> Result<()> {
+fn save_tensor_as_image(
+  chw_image_tensor: &Tensor,
+  filename: &str,
+) -> Result<()> {
   let hwc_image_tensor = chw_image_tensor.permute((1, 2, 0))?;
 
   let image_tensor: Tensor = (hwc_image_tensor * 255_f64)?;
@@ -139,7 +174,7 @@ fn save_tensor_as_image(chw_image_tensor: &Tensor) -> Result<()> {
 
   let data_dir_path: PathBuf = make_data_dir_path();
 
-  let image_path = data_dir_path.join("image.png");
+  let image_path = data_dir_path.join(filename);
 
   println!("\nSaving to {}...\n", image_path.display());
 
