@@ -29,15 +29,15 @@ fn main() -> Result<()> {
     labels: label_count,
   } = dataset;
 
-  println!("cifar10:\n{:?}\n", &cifar10);
+  println!("cifar10:\n{cifar10:?}\n");
 
-  println!("cifar10_labels:\n{:?}\n", &cifar10_labels);
+  println!("cifar10_labels:\n{cifar10_labels:?}\n");
 
-  println!("cifar10_val:\n{:?}\n", &cifar10_val);
+  println!("cifar10_val:\n{cifar10_val:?}\n");
 
-  println!("cifar10_val_labels:\n{:?}\n", &cifar10_val_labels);
+  println!("cifar10_val_labels:\n{cifar10_val_labels:?}\n");
 
-  println!("label_count:\n{}\n", label_count);
+  println!("label_count:\n{label_count}\n");
 
   // page 173
 
@@ -63,7 +63,7 @@ fn main() -> Result<()> {
 }
 
 fn load_class_names() -> Result<Vec<String>> {
-  let data_dir_path: PathBuf = make_data_dir_path()?;
+  let data_dir_path: PathBuf = make_data_dir_path();
 
   // The binary version from https://www.cs.toronto.edu/~kriz/cifar.html
 
@@ -97,20 +97,18 @@ fn load_dataset() -> Result<Dataset> {
   Ok(dataset)
 }
 
-fn make_data_dir_path() -> Result<PathBuf> {
+fn make_data_dir_path() -> PathBuf {
   let cargo_manifest_dir: &str = env!("CARGO_MANIFEST_DIR");
 
   let cargo_manifest_dir_path: &Path = Path::new(cargo_manifest_dir);
 
-  let data_dir_path: PathBuf = cargo_manifest_dir_path.join(DATA_DIR);
-
-  Ok(data_dir_path)
+  cargo_manifest_dir_path.join(DATA_DIR)
 }
 
 fn save_tensor_as_image(chw_image_tensor: &Tensor) -> Result<()> {
   let hwc_image_tensor = chw_image_tensor.permute((1, 2, 0))?;
 
-  let image_tensor: Tensor = (hwc_image_tensor * 255 as f64)?;
+  let image_tensor: Tensor = (hwc_image_tensor * 255_f64)?;
 
   let (height, width, channels) = image_tensor.dims3()?;
 
@@ -121,17 +119,17 @@ fn save_tensor_as_image(chw_image_tensor: &Tensor) -> Result<()> {
     .flatten_all()?
     .to_vec1()?;
 
-  let data_dir_path: PathBuf = make_data_dir_path()?;
+  let data_dir_path: PathBuf = make_data_dir_path();
 
   let image_path = data_dir_path.join("image.png");
 
-  println!("\nSaving to {image_path:?}...\n");
+  println!("\nSaving to {}...\n", image_path.display());
 
   image::save_buffer(
     image_path,
     &buf,
-    width as u32,
-    height as u32,
+    u32::try_from(width)?,
+    u32::try_from(height)?,
     image::ColorType::Rgb8,
   )?;
 
