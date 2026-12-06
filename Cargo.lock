@@ -905,6 +905,7 @@ dependencies = [
  "candle-datasets",
  "candle-nn",
  "csv",
+ "image 0.25.10",
 ]
 
 [[package]]
