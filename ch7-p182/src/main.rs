@@ -327,9 +327,13 @@ where
 
       let loss: f32 = loss_tensor.to_scalar()?;
 
-      println!(
-        "Epoch {epoch}, Index {index:04}, Label: {cifar2_label}, Loss {loss:.6}"
-      );
+      #[expect(clippy::uninlined_format_args)]
+      if index % 50 == 0 || index == 9_999 {
+        println!(
+          "Epoch {}, Index {:04}, Label: {}, Loss {:.6}",
+          epoch, index, cifar2_label, loss
+        );
+      }
     }
   }
 
