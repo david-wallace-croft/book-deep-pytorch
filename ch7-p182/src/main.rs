@@ -137,7 +137,7 @@ fn main() -> ::anyhow::Result<()> {
 
   let mut optimizer: AdamW = AdamW::new(var_vec, params_adam_w)?;
 
-  let n_epochs: usize = 1_000;
+  let n_epochs: usize = 5;
 
   let loss_fn = loss::nll;
 
