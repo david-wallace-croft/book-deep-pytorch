@@ -928,6 +928,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ch8-p205"
+version = "0.0.0-SNAPSHOT"
+dependencies = [
+ "candle-core",
+ "candle-nn",
+]
+
+[[package]]
 name = "chacha20"
 version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
