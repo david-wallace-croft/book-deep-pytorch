@@ -4,8 +4,6 @@ use ::candle_nn::var_builder::{SimpleBackend, VarBuilderArgs};
 use ::candle_nn::{
   AdamW, Optimizer, ParamsAdamW, Sequential, VarBuilder, VarMap, loss,
 };
-// use ::std::fs::File;
-// use ::std::io::{BufRead, BufReader};
 use ::std::path::{Path, PathBuf};
 
 const DATA_DIR: &str = "cifar-10-batches-bin";

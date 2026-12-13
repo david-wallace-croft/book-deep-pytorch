@@ -931,8 +931,11 @@ dependencies = [
 name = "ch8-p205"
 version = "0.0.0-SNAPSHOT"
 dependencies = [
+ "anyhow",
  "candle-core",
+ "candle-datasets",
  "candle-nn",
+ "image 0.25.10",
 ]
 
 [[package]]
