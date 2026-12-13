@@ -71,7 +71,49 @@ fn main() -> ::anyhow::Result<()> {
 
   println!("output_bchw0:\n{output_bchw0:?}\n");
 
-  save_tensor_as_image(&output_bchw0, ColorType::L8, "output-bchw0.png")?;
+  save_tensor_as_image(&output_bchw0, ColorType::L8, "output-bchw0-30x30.png")?;
+
+  // page 207
+
+  let var_map = VarMap::new();
+
+  let var_builder_args: VarBuilderArgs<'_, Box<dyn SimpleBackend>> =
+    VarBuilder::from_varmap(&var_map, DType::F32, &Device::Cpu);
+
+  let conv2d_config: Conv2dConfig = Conv2dConfig {
+    padding: 1,
+    ..Default::default()
+  };
+
+  let conv2d: Conv2d = ::candle_nn::conv2d(
+    3, // in_channels
+    1, // out_channels
+    3, // kernel_size
+    conv2d_config,
+    var_builder_args,
+  )?;
+
+  println!("\nconv:\n{conv2d:?}\n");
+
+  println!("\nconv.weight:\n{}\n", conv2d.weight());
+
+  let bchw_img = img.unsqueeze(0)?;
+
+  println!("bchw_img:\n{bchw_img:?}\n");
+
+  let output: Tensor = conv2d.forward(&bchw_img)?;
+
+  println!("output:\n{output}\n");
+
+  let output_chw0: Tensor = output.i((0, 0, .., ..))?;
+
+  println!("output_chw0:\n{output_chw0:?}\n");
+
+  let output_bchw0: Tensor = output_chw0.unsqueeze(0)?;
+
+  println!("output_bchw0:\n{output_bchw0:?}\n");
+
+  save_tensor_as_image(&output_bchw0, ColorType::L8, "output-bchw0-32x32.png")?;
 
   Ok(())
 }
