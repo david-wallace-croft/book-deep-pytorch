@@ -60,11 +60,11 @@ fn main() -> ::anyhow::Result<()> {
 
   println!("img_mean:\n{img_mean:?}\n");
 
-  let img_chw: Tensor = img_mean.unsqueeze(0)?;
+  let img_mean_chw: Tensor = img_mean.unsqueeze(0)?;
 
-  println!("img_chw:\n{img_chw:?}\n");
+  println!("img_mean_chw:\n{img_mean_chw:?}\n");
 
-  save_tensor_as_image(&img_chw, ColorType::L8, "img-chw.png")?;
+  save_tensor_as_image(&img_mean_chw, ColorType::L8, "img-mean-chw.png")?;
 
   let output_hw0: Tensor = output.i((0, 0, .., ..))?;
 
@@ -116,7 +116,7 @@ fn main() -> ::anyhow::Result<()> {
 
   // page 208
 
-  let weight = Tensor::full(1_f32 / 9_f32, (1, 1, 3, 3), &Device::Cpu)?;
+  let weight = Tensor::full(1_f32 / 9_f32, (3, 1, 3, 3), &Device::Cpu)?;
 
   println!("weight:\n{weight:?}\n");
 
@@ -132,6 +132,7 @@ fn main() -> ::anyhow::Result<()> {
   //   VarBuilder::from_tensors(tensors, DType::F32, &Device::Cpu).pp("conv");
 
   let conv2d_config: Conv2dConfig = Conv2dConfig {
+    groups: 3,
     padding: 1,
     ..Default::default()
   };
@@ -150,11 +151,7 @@ fn main() -> ::anyhow::Result<()> {
 
   println!("\nconv.weight:\n{}\n", conv2d.weight());
 
-  let img_bchw = img_chw.unsqueeze(0)?;
-
-  println!("img_bchw:\n{img_bchw:?}\n");
-
-  let output: Tensor = conv2d.forward(&img_bchw)?;
+  let output: Tensor = conv2d.forward(&bchw_img)?;
 
   println!("output:\n{output}\n");
 
@@ -162,39 +159,43 @@ fn main() -> ::anyhow::Result<()> {
 
   println!("output_chw0:\n{output_chw0:?}\n");
 
-  save_tensor_as_image(&output_chw0, ColorType::L8, "output-chw0-blur.png")?;
+  save_tensor_as_image(&output_chw0, ColorType::Rgb8, "output-chw0-blur.png")?;
 
   // page 209
 
-  let weight = Tensor::new(
+  let kernel_2d = Tensor::new(
     &[
-      [[
-        [
-          -1_f32, 0., 1.,
-        ],
-        [
-          -1_f32, 0., 1.,
-        ],
-        [
-          -1_f32, 0., 1.,
-        ],
-        // [
-        //   0_f32, 0., 0.,
-        // ],
-        // [
-        //   0_f32, 1., 0.,
-        // ],
-        // [
-        //   0_f32, 0., 0.,
-        // ],
-      ]],
+      [
+        -1_f32, 0., 1.,
+      ],
+      [
+        -1_f32, 0., 1.,
+      ],
+      [
+        -1_f32, 0., 1.,
+      ],
+      // [
+      //   0_f32, 0., 0.,
+      // ],
+      // [
+      //   0_f32, 1., 0.,
+      // ],
+      // [
+      //   0_f32, 0., 0.,
+      // ],
     ],
     &Device::Cpu,
   )?;
 
+  let weight = kernel_2d
+    .unsqueeze(0)?
+    .unsqueeze(0)?
+    .broadcast_as((3, 1, 3, 3))?;
+
   println!("weight:\n{weight:?}\n");
 
   let conv2d_config: Conv2dConfig = Conv2dConfig {
+    groups: 3,
     padding: 1,
     ..Default::default()
   };
@@ -205,7 +206,11 @@ fn main() -> ::anyhow::Result<()> {
 
   println!("\nconv.weight:\n{}\n", conv2d.weight());
 
-  let output: Tensor = conv2d.forward(&img_bchw)?;
+  // let img_mean_bchw = img_mean_chw.unsqueeze(0)?;
+
+  // println!("img_mean_bchw:\n{img_mean_bchw:?}\n");
+
+  let output: Tensor = conv2d.forward(&bchw_img)?;
 
   println!("output:\n{output}\n");
 
@@ -213,7 +218,7 @@ fn main() -> ::anyhow::Result<()> {
 
   println!("output_chw0:\n{output_chw0:?}\n");
 
-  save_tensor_as_image(&output_chw0, ColorType::L8, "output-chw0-edge.png")?;
+  save_tensor_as_image(&output_chw0, ColorType::Rgb8, "output-chw0-edge.png")?;
 
   Ok(())
 }
