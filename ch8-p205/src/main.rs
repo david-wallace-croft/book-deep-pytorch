@@ -116,6 +116,8 @@ fn main() -> ::anyhow::Result<()> {
 
   // page 208
 
+  // out_channels = 3, in_channels / groups = 1, k_height = 3, k_width = 3
+
   let weight = Tensor::full(1_f32 / 9_f32, (3, 1, 3, 3), &Device::Cpu)?;
 
   println!("weight:\n{weight:?}\n");
@@ -161,6 +163,12 @@ fn main() -> ::anyhow::Result<()> {
 
   save_tensor_as_image(&output_chw0, ColorType::Rgb8, "output-chw0-blur.png")?;
 
+  save_tensor_as_image(
+    &output_chw0.mean(0)?.unsqueeze(0)?,
+    ColorType::L8,
+    "output-chw0-blur-grey.png",
+  )?;
+
   // page 209
 
   let kernel_2d = Tensor::new(
@@ -174,18 +182,11 @@ fn main() -> ::anyhow::Result<()> {
       [
         -1_f32, 0., 1.,
       ],
-      // [
-      //   0_f32, 0., 0.,
-      // ],
-      // [
-      //   0_f32, 1., 0.,
-      // ],
-      // [
-      //   0_f32, 0., 0.,
-      // ],
     ],
     &Device::Cpu,
   )?;
+
+  // out_channels = 3, in_channels / groups = 1, k_height = 3, k_width = 3
 
   let weight = kernel_2d
     .unsqueeze(0)?
@@ -206,10 +207,6 @@ fn main() -> ::anyhow::Result<()> {
 
   println!("\nconv.weight:\n{}\n", conv2d.weight());
 
-  // let img_mean_bchw = img_mean_chw.unsqueeze(0)?;
-
-  // println!("img_mean_bchw:\n{img_mean_bchw:?}\n");
-
   let output: Tensor = conv2d.forward(&bchw_img)?;
 
   println!("output:\n{output}\n");
@@ -219,6 +216,12 @@ fn main() -> ::anyhow::Result<()> {
   println!("output_chw0:\n{output_chw0:?}\n");
 
   save_tensor_as_image(&output_chw0, ColorType::Rgb8, "output-chw0-edge.png")?;
+
+  save_tensor_as_image(
+    &output_chw0.mean(0)?.unsqueeze(0)?,
+    ColorType::L8,
+    "output-chw0-edge-grey.png",
+  )?;
 
   Ok(())
 }
