@@ -66,15 +66,15 @@ fn main() -> ::anyhow::Result<()> {
 
   save_tensor_as_image(&img_chw, ColorType::L8, "img-chw.png")?;
 
-  let output_chw0: Tensor = output.i((0, 0, .., ..))?;
+  let output_hw0: Tensor = output.i((0, 0, .., ..))?;
+
+  println!("output_hw0:\n{output_hw0:?}\n");
+
+  let output_chw0: Tensor = output_hw0.unsqueeze(0)?;
 
   println!("output_chw0:\n{output_chw0:?}\n");
 
-  let output_bchw0: Tensor = output_chw0.unsqueeze(0)?;
-
-  println!("output_bchw0:\n{output_bchw0:?}\n");
-
-  save_tensor_as_image(&output_bchw0, ColorType::L8, "output-bchw0-30x30.png")?;
+  save_tensor_as_image(&output_chw0, ColorType::L8, "output-chw0-30x30.png")?;
 
   // page 207
 
@@ -108,15 +108,11 @@ fn main() -> ::anyhow::Result<()> {
 
   println!("output:\n{output}\n");
 
-  let output_chw0: Tensor = output.i((0, 0, .., ..))?;
+  let output_chw0: Tensor = output.i(0)?;
 
   println!("output_chw0:\n{output_chw0:?}\n");
 
-  let output_bchw0: Tensor = output_chw0.unsqueeze(0)?;
-
-  println!("output_bchw0:\n{output_bchw0:?}\n");
-
-  save_tensor_as_image(&output_bchw0, ColorType::L8, "output-bchw0-32x32.png")?;
+  save_tensor_as_image(&output_chw0, ColorType::L8, "output-chw0-32x32.png")?;
 
   // page 208
 
@@ -162,15 +158,11 @@ fn main() -> ::anyhow::Result<()> {
 
   println!("output:\n{output}\n");
 
-  let output_chw0: Tensor = output.i((0, 0, .., ..))?;
+  let output_chw0: Tensor = output.i(0)?;
 
   println!("output_chw0:\n{output_chw0:?}\n");
 
-  let output_bchw0: Tensor = output_chw0.unsqueeze(0)?;
-
-  println!("output_bchw0:\n{output_bchw0:?}\n");
-
-  save_tensor_as_image(&output_bchw0, ColorType::L8, "output-bchw0-blur.png")?;
+  save_tensor_as_image(&output_chw0, ColorType::L8, "output-chw0-blur.png")?;
 
   // page 209
 
@@ -217,15 +209,11 @@ fn main() -> ::anyhow::Result<()> {
 
   println!("output:\n{output}\n");
 
-  let output_chw0: Tensor = output.i((0, 0, .., ..))?;
+  let output_chw0: Tensor = output.i(0)?;
 
   println!("output_chw0:\n{output_chw0:?}\n");
 
-  let output_bchw0: Tensor = output_chw0.unsqueeze(0)?;
-
-  println!("output_bchw0:\n{output_bchw0:?}\n");
-
-  save_tensor_as_image(&output_bchw0, ColorType::L8, "output-bchw0-edge.png")?;
+  save_tensor_as_image(&output_chw0, ColorType::L8, "output-chw0-edge.png")?;
 
   Ok(())
 }
