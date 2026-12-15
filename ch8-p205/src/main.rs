@@ -17,6 +17,7 @@ use ::std::path::{Path, PathBuf};
 const DATA_DIR: &str = "cifar-10-batches-bin";
 const IMAGE_DIR: &str = "image";
 
+#[expect(clippy::too_many_lines)]
 fn main() -> ::anyhow::Result<()> {
   // page 205
 
