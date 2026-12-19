@@ -27,9 +27,9 @@ fn main() -> ::anyhow::Result<()> {
   let var_builder_args: VarBuilderArgs<'_, Box<dyn SimpleBackend>> =
     VarBuilder::from_varmap(&var_map, DType::F32, &Device::Cpu);
 
-  let net: Net = Net::new(&var_builder_args)?;
+  let model: Net = Net::new(&var_builder_args)?;
 
-  println!("net:\n{net:?}\n");
+  println!("model:\n{model:?}\n");
 
   // page 218
 
@@ -44,11 +44,23 @@ fn main() -> ::anyhow::Result<()> {
 
   println!("total: {total}\n");
 
-  // Dummy batch of 4 RGB 32x32 images
-  // let input = Tensor::randn(0f32, 1f32, (4, 3, 32, 32), &device)?;
-  // let output = net.forward(&input)?;
+  // page 220
 
-  // println!("Output shape: {:?}", output.shape());
+  let cifar2: (Tensor, u8) = load_first_cifar2()?;
+
+  let img: Tensor = cifar2.0;
+
+  println!("img:\n{img:?}\n");
+
+  save_tensor_as_image(&img, ColorType::Rgb8, "img.png")?;
+
+  let bchw_img: Tensor = img.unsqueeze(0)?;
+
+  println!("bchw_img:\n{bchw_img:?}\n");
+
+  let output = model.forward(&bchw_img)?;
+
+  println!("output:\n{output}\n");
 
   Ok(())
 }
