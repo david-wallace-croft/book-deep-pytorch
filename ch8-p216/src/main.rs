@@ -10,14 +10,18 @@ use ::candle_nn::{
   VarMap, loss,
 };
 use ::image::ColorType;
+use ::jiff::ZonedDateTime;
 use ::std::collections::HashMap;
 use ::std::fs;
 use ::std::path::{Path, PathBuf};
+use ::std::sync::MutexGuard;
+use ::std::time::{Duration, Instant, SystemTime};
 
 mod net;
 
 const DATA_DIR: &str = "cifar-10-batches-bin";
 const IMAGE_DIR: &str = "image";
+const PRINT_INTERVAL_DURATION: Duration = Duration::from_secs(10);
 
 fn main() -> ::anyhow::Result<()> {
   // page 216
@@ -33,22 +37,29 @@ fn main() -> ::anyhow::Result<()> {
 
   // page 218
 
-  let data = var_map.data().lock().unwrap();
+  {
+    let data: MutexGuard<'_, HashMap<String, Var>> =
+      var_map.data().lock().unwrap();
 
-  let numel_list: Vec<usize> =
-    data.values().map(|var| var.elem_count()).collect();
+    let numel_list: Vec<usize> =
+      data.values().map(|var| var.elem_count()).collect();
 
-  println!("numel_list:\n{numel_list:?}\n");
+    println!("numel_list:\n{numel_list:?}\n");
 
-  let total: usize = numel_list.iter().sum();
+    let total: usize = numel_list.iter().sum();
 
-  println!("total: {total}\n");
+    println!("total: {total}\n");
+  }
 
   // page 220
 
-  let cifar2: (Tensor, u8) = load_first_cifar2()?;
+  let (cifar2_images, cifar2_labels) = load_cifar2()?;
 
-  let img: Tensor = cifar2.0;
+  println!("cifar2_images:\n{cifar2_images:?}\n");
+
+  println!("cifar2_labels:\n{cifar2_labels:?}\n");
+
+  let img: Tensor = cifar2_images.i(0)?;
 
   println!("img:\n{img:?}\n");
 
@@ -60,7 +71,37 @@ fn main() -> ::anyhow::Result<()> {
 
   let output = model.forward(&bchw_img)?;
 
-  println!("output:\n{output}\n");
+  println!("output2:\n{output}\n");
+
+  // page 221
+
+  let var_vec: Vec<Var> = var_map.all_vars();
+
+  let params_adam_w: ParamsAdamW = ParamsAdamW {
+    // beta1: 0.9,
+    // beta2: 0.999,
+    // eps: 1e-8,
+    lr: 1e-3,
+    weight_decay: 0.,
+    ..Default::default()
+  };
+
+  println!("params_adam_w:\n{params_adam_w:?}\n");
+
+  let mut optimizer: AdamW = AdamW::new(var_vec, params_adam_w)?;
+
+  let n_epochs: usize = 100;
+
+  let loss_fn = loss::cross_entropy;
+
+  training_loop(
+    n_epochs,
+    &mut optimizer,
+    &model,
+    loss_fn,
+    &cifar2_images,
+    &cifar2_labels,
+  )?;
 
   Ok(())
 }
@@ -162,6 +203,12 @@ fn make_image_dir_path() -> PathBuf {
   cargo_manifest_dir_path.join(IMAGE_DIR)
 }
 
+fn make_timestamp() -> String {
+  let now = ZonedDateTime::now();
+
+  now.strftime("%Y-%m-%d/%H:%M:%S%.3f").to_string()
+}
+
 fn save_tensor_as_image(
   chw_image_tensor: &Tensor,
   color_type: ColorType,
@@ -195,6 +242,107 @@ fn save_tensor_as_image(
     u32::try_from(height)?,
     color_type,
   )?;
+
+  Ok(())
+}
+
+fn training_loop<F, M: Module, O: Optimizer>(
+  n_epochs: usize,
+  optimizer: &mut O,
+  model: &M,
+  loss_fn: F,
+  cifar2_images: &Tensor,
+  cifar2_labels: &Tensor,
+) -> Result<()>
+where
+  F: Fn(&Tensor, &Tensor) -> ::candle_core::Result<Tensor>,
+{
+  let batch_size = 64;
+
+  let n = cifar2_images.dim(0)?;
+
+  for epoch in 1..=n_epochs {
+    let start_time = Instant::now();
+
+    let mut start = 0;
+
+    let mut loss_train = 0.;
+
+    let mut count = 0;
+
+    let mut last_print = Instant::now();
+
+    while start < n {
+      let len: usize = batch_size.min(n - start);
+
+      count += len;
+
+      let imgs: Tensor = cifar2_images.narrow(0, start, len)?;
+
+      let cifar2_labels_batch: Tensor = cifar2_labels.narrow(0, start, len)?;
+
+      // println!("cifar2_label: {cifar2_label}\n");
+
+      // let img_batch: Tensor = cifar2_image.flatten_all()?.unsqueeze(0)?;
+
+      let outputs: Tensor = model.forward(&imgs)?;
+
+      // println!("out:\n{out}\n");
+
+      // let label_tensor = Tensor::new(&[u32::from(cifar2_label)], &Device::Cpu)?;
+
+      let loss_tensor: Tensor = loss_fn(&outputs, &cifar2_labels_batch)?;
+
+      // println!("loss:\n{loss}\n");
+
+      optimizer.backward_step(&loss_tensor)?;
+
+      let loss: f32 = loss_tensor.to_scalar()?;
+
+      loss_train += loss;
+
+      let batch_finish = Instant::now();
+
+      let time_since_last_print: Duration = batch_finish - last_print;
+
+      #[expect(clippy::cast_precision_loss)]
+      let average_loss = loss_train / (count as f32);
+
+      if time_since_last_print >= PRINT_INTERVAL_DURATION {
+        println!(
+          "{} Epoch {}, Index {} of {}, Batch Loss {:.3}, Average Loss {:.6}",
+          make_timestamp(),
+          epoch,
+          start,
+          n,
+          loss,
+          average_loss,
+        );
+
+        last_print = Instant::now();
+      }
+
+      start += batch_size;
+    }
+
+    // #[expect(clippy::uninlined_format_args)]
+    // if epoch == 1 || epoch % 10 == 9_999 {
+    let end_time = Instant::now();
+
+    #[expect(clippy::cast_precision_loss)]
+    let average_loss_train = loss_train / (n as f32);
+
+    let epoch_duration = end_time - start_time;
+
+    println!(
+      "\n{} Epoch {}, Average Loss {:.6}, Epoch Training Time {:.2?}\n",
+      make_timestamp(),
+      epoch,
+      average_loss_train,
+      epoch_duration,
+    );
+    // }
+  }
 
   Ok(())
 }
