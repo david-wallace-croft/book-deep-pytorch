@@ -261,6 +261,10 @@ where
 
   let n = cifar2_images.dim(0)?;
 
+  let accuracy: f64 = validate_all(model, &cifar2_images, &cifar2_labels)?;
+
+  println!("Initial Accuracy {:.6}\n", accuracy);
+
   for epoch in 1..=n_epochs {
     let start_time = Instant::now();
 
@@ -334,10 +338,13 @@ where
 
     let epoch_duration = end_time - start_time;
 
+    let accuracy: f64 = validate_all(model, &cifar2_images, &cifar2_labels)?;
+
     println!(
-      "\n{} Epoch {}, Average Loss {:.6}, Epoch Training Time {:.2?}\n",
+      "\n{} Epoch {}, Accuracy {:.6}, Average Loss {:.6}, Epoch Time {:.2?}\n",
       make_timestamp(),
       epoch,
+      accuracy,
       average_loss_train,
       epoch_duration,
     );
@@ -345,4 +352,56 @@ where
   }
 
   Ok(())
+}
+
+fn validate_all<M: Module>(
+  model: &M,
+  cifar2_images: &Tensor,
+  cifar2_labels: &Tensor,
+) -> Result<f64> {
+  let n = cifar2_images.dim(0)?;
+
+  let mut valid_count: usize = 0;
+
+  for index in 0..n {
+    let image: Tensor = cifar2_images.i(index)?;
+
+    let label: Tensor = cifar2_labels.i(index)?;
+
+    if validate_one(model, &image, &label)? {
+      valid_count += 1;
+    }
+  }
+
+  let accuracy: f64 = valid_count as f64 / n as f64;
+
+  Ok(accuracy)
+}
+
+fn validate_one<M: Module>(
+  model: &M,
+  chw_image: &Tensor,
+  label_tensor: &Tensor,
+) -> Result<bool> {
+  let bchw_image: Tensor = chw_image.unsqueeze(0)?;
+
+  let output = model.forward(&bchw_image)?;
+
+  // println!("output:\n{output}\n");
+
+  let argmax = output.argmax(1)?;
+
+  // println!("argmax:\n{argmax}\n");
+
+  let predicted: u32 = argmax.squeeze(0)?.to_scalar()?;
+
+  // println!("predicted: {predicted}");
+
+  let label: u8 = label_tensor.to_scalar()?;
+
+  // println!("label: {label}");
+
+  let valid: bool = predicted == (label as u32);
+
+  Ok(valid)
 }
