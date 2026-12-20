@@ -28,45 +28,45 @@ fn main() -> ::anyhow::Result<()> {
     var_builder_args,
   )?;
 
-  println!("\nconv:\n{conv2d:?}\n");
+  println!("\np205 conv:\n{conv2d:?}\n");
 
-  println!("\nconv.weight:\n{}\n", conv2d.weight());
+  println!("\np205 conv.weight:\n{}\n", conv2d.weight());
 
   let cifar2: (Tensor, u8) = load_first_cifar2()?;
 
   let img: Tensor = cifar2.0;
 
-  println!("img:\n{img:?}\n");
+  println!("p205 img:\n{img:?}\n");
 
   save_tensor_as_image(&img, ColorType::Rgb8, "img.png")?;
 
   let bchw_img = img.unsqueeze(0)?;
 
-  println!("bchw_img:\n{bchw_img:?}\n");
+  println!("p205 bchw_img:\n{bchw_img:?}\n");
 
   let output: Tensor = conv2d.forward(&bchw_img)?;
 
-  println!("output:\n{output}\n");
+  println!("p205 output:\n{output}\n");
 
   // page 206
 
   let img_mean: Tensor = img.mean(0)?;
 
-  println!("img_mean:\n{img_mean:?}\n");
+  println!("p206 img_mean:\n{img_mean:?}\n");
 
   let img_mean_chw: Tensor = img_mean.unsqueeze(0)?;
 
-  println!("img_mean_chw:\n{img_mean_chw:?}\n");
+  println!("p206 img_mean_chw:\n{img_mean_chw:?}\n");
 
   save_tensor_as_image(&img_mean_chw, ColorType::L8, "img-mean-chw.png")?;
 
   let output_hw0: Tensor = output.i((0, 0, .., ..))?;
 
-  println!("output_hw0:\n{output_hw0:?}\n");
+  println!("p206 output_hw0:\n{output_hw0:?}\n");
 
   let output_chw0: Tensor = output_hw0.unsqueeze(0)?;
 
-  println!("output_chw0:\n{output_chw0:?}\n");
+  println!("p206 output_chw0:\n{output_chw0:?}\n");
 
   save_tensor_as_image(&output_chw0, ColorType::L8, "output-chw0-30x30.png")?;
 
@@ -90,21 +90,21 @@ fn main() -> ::anyhow::Result<()> {
     var_builder_args,
   )?;
 
-  println!("\nconv:\n{conv2d:?}\n");
+  println!("\np207 conv:\n{conv2d:?}\n");
 
-  println!("\nconv.weight:\n{}\n", conv2d.weight());
+  println!("\np207 conv.weight:\n{}\n", conv2d.weight());
 
   let bchw_img = img.unsqueeze(0)?;
 
-  println!("bchw_img:\n{bchw_img:?}\n");
+  println!("p207 bchw_img:\n{bchw_img:?}\n");
 
   let output: Tensor = conv2d.forward(&bchw_img)?;
 
-  println!("output:\n{output}\n");
+  println!("p207 output:\n{output}\n");
 
   let output_chw0: Tensor = output.i(0)?;
 
-  println!("output_chw0:\n{output_chw0:?}\n");
+  println!("p207 output_chw0:\n{output_chw0:?}\n");
 
   save_tensor_as_image(&output_chw0, ColorType::L8, "output-chw0-32x32.png")?;
 
@@ -114,7 +114,7 @@ fn main() -> ::anyhow::Result<()> {
 
   let weight = Tensor::full(1_f32 / 9_f32, (3, 1, 3, 3), &Device::Cpu)?;
 
-  println!("weight:\n{weight:?}\n");
+  println!("p208 weight:\n{weight:?}\n");
 
   // let bias = Tensor::zeros((1), DType::F32, &Device::Cpu)?;
 
@@ -143,17 +143,17 @@ fn main() -> ::anyhow::Result<()> {
 
   let conv2d = Conv2d::new(weight, None, conv2d_config);
 
-  println!("\nconv:\n{conv2d:?}\n");
+  println!("\np208 conv:\n{conv2d:?}\n");
 
-  println!("\nconv.weight:\n{}\n", conv2d.weight());
+  println!("\np208 conv.weight:\n{}\n", conv2d.weight());
 
   let output: Tensor = conv2d.forward(&bchw_img)?;
 
-  println!("output:\n{output}\n");
+  println!("p208 output:\n{output}\n");
 
   let output_chw0: Tensor = output.i(0)?;
 
-  println!("output_chw0:\n{output_chw0:?}\n");
+  println!("p208 output_chw0:\n{output_chw0:?}\n");
 
   save_tensor_as_image(&output_chw0, ColorType::Rgb8, "output-chw0-blur.png")?;
 
@@ -187,7 +187,7 @@ fn main() -> ::anyhow::Result<()> {
     .unsqueeze(0)?
     .broadcast_as((3, 1, 3, 3))?;
 
-  println!("weight:\n{weight:?}\n");
+  println!("p209 weight:\n{weight:?}\n");
 
   let conv2d_config: Conv2dConfig = Conv2dConfig {
     groups: 3,
@@ -197,17 +197,17 @@ fn main() -> ::anyhow::Result<()> {
 
   let conv2d = Conv2d::new(weight, None, conv2d_config);
 
-  println!("\nconv:\n{conv2d:?}\n");
+  println!("\np209 conv:\n{conv2d:?}\n");
 
-  println!("\nconv.weight:\n{}\n", conv2d.weight());
+  println!("\np209 conv.weight:\n{}\n", conv2d.weight());
 
   let output: Tensor = conv2d.forward(&bchw_img)?;
 
-  println!("output:\n{output}\n");
+  println!("p209 output:\n{output}\n");
 
   let output_chw0: Tensor = output.i(0)?;
 
-  println!("output_chw0:\n{output_chw0:?}\n");
+  println!("p209 output_chw0:\n{output_chw0:?}\n");
 
   save_tensor_as_image(&output_chw0, ColorType::Rgb8, "output-chw0-edge.png")?;
 
