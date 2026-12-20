@@ -261,9 +261,9 @@ where
 
   let n = cifar2_images.dim(0)?;
 
-  let accuracy: f64 = validate_all(model, &cifar2_images, &cifar2_labels)?;
+  let accuracy: f64 = validate_all(model, cifar2_images, cifar2_labels)?;
 
-  println!("Initial Accuracy {:.6}\n", accuracy);
+  println!("Initial Accuracy {accuracy:.6}\n");
 
   for epoch in 1..=n_epochs {
     let start_time = Instant::now();
@@ -338,7 +338,7 @@ where
 
     let epoch_duration = end_time - start_time;
 
-    let accuracy: f64 = validate_all(model, &cifar2_images, &cifar2_labels)?;
+    let accuracy: f64 = validate_all(model, cifar2_images, cifar2_labels)?;
 
     println!(
       "\n{} Epoch {}, Accuracy {:.6}, Average Loss {:.6}, Epoch Time {:.2?}\n",
@@ -373,6 +373,7 @@ fn validate_all<M: Module>(
     }
   }
 
+  #[expect(clippy::cast_precision_loss)]
   let accuracy: f64 = valid_count as f64 / n as f64;
 
   Ok(accuracy)
@@ -401,7 +402,7 @@ fn validate_one<M: Module>(
 
   // println!("label: {label}");
 
-  let valid: bool = predicted == (label as u32);
+  let valid: bool = predicted == u32::from(label);
 
   Ok(valid)
 }
