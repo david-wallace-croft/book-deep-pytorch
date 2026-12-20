@@ -180,6 +180,10 @@ fn main() -> ::anyhow::Result<()> {
     &Device::Cpu,
   )?;
 
+  // let scaling_factor = Tensor::new(&[0.333_f32], &Device::Cpu)?;
+
+  // let kernel_2d = kernel_2d.broadcast_mul(&scaling_factor)?;
+
   // out_channels = 3, in_channels / groups = 1, k_height = 3, k_width = 3
 
   let weight = kernel_2d
@@ -187,7 +191,7 @@ fn main() -> ::anyhow::Result<()> {
     .unsqueeze(0)?
     .broadcast_as((3, 1, 3, 3))?;
 
-  println!("p209 weight:\n{weight:?}\n");
+  println!("p209 weight:\n{weight}\n");
 
   let conv2d_config: Conv2dConfig = Conv2dConfig {
     groups: 3,
