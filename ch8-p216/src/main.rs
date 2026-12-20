@@ -1,21 +1,15 @@
-#![expect(unused)]
-
 use self::net::Net;
-use ::anyhow::anyhow;
 use ::candle_core::{DType, Device, IndexOp, Module, Result, Tensor, Var};
 use ::candle_datasets::vision::{Dataset, cifar};
 use ::candle_nn::var_builder::{SimpleBackend, VarBuilderArgs};
-use ::candle_nn::{
-  AdamW, Conv2d, Conv2dConfig, Optimizer, ParamsAdamW, Sequential, VarBuilder,
-  VarMap, loss,
-};
+use ::candle_nn::{AdamW, Optimizer, ParamsAdamW, VarBuilder, VarMap, loss};
 use ::image::ColorType;
 use ::jiff::ZonedDateTime;
 use ::std::collections::HashMap;
 use ::std::fs;
 use ::std::path::{Path, PathBuf};
 use ::std::sync::MutexGuard;
-use ::std::time::{Duration, Instant, SystemTime};
+use ::std::time::{Duration, Instant};
 
 mod net;
 
@@ -136,16 +130,6 @@ fn load_dataset() -> Result<Dataset> {
   Ok(dataset)
 }
 
-fn load_first_cifar2() -> Result<(Tensor, u8)> {
-  let (cifar2_images, cifar2_labels) = load_cifar2()?;
-
-  let first_cifar2_image: Tensor = cifar2_images.i(0)?;
-
-  let first_cifar2_label: u8 = cifar2_labels.i(0)?.to_scalar()?;
-
-  Ok((first_cifar2_image, first_cifar2_label))
-}
-
 fn make_cifar2(
   cifar10_images: &Tensor,
   cifar10_labels: &Tensor,
@@ -185,14 +169,6 @@ fn make_cifar2(
     Tensor::from_vec(cifar2_labels_vec, count, &Device::Cpu)?;
 
   Ok((cifar2_images, cifar2_labels))
-}
-
-fn make_data_dir_path() -> PathBuf {
-  let cargo_manifest_dir: &str = env!("CARGO_MANIFEST_DIR");
-
-  let cargo_manifest_dir_path: &Path = Path::new(cargo_manifest_dir);
-
-  cargo_manifest_dir_path.join(DATA_DIR)
 }
 
 fn make_image_dir_path() -> PathBuf {

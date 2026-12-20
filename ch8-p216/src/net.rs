@@ -1,6 +1,6 @@
-use candle_core::{DType, Device, Result, Tensor};
+use candle_core::{Result, Tensor};
 use candle_nn::{
-  Conv2d, Conv2dConfig, Linear, Module, VarBuilder, VarMap, conv2d, linear,
+  Conv2d, Conv2dConfig, Linear, Module, VarBuilder, conv2d, linear,
 };
 
 const CONV2D_1_IN_CHANNELS: usize = 3;
