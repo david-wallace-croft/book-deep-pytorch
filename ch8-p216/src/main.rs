@@ -27,7 +27,7 @@ fn main() -> ::anyhow::Result<()> {
 
   let model: Net = Net::new(&var_builder_args)?;
 
-  println!("model:\n{model:?}\n");
+  println!("p216 model:\n{model:?}\n");
 
   // page 218
 
@@ -38,34 +38,34 @@ fn main() -> ::anyhow::Result<()> {
     let numel_list: Vec<usize> =
       data.values().map(|var| var.elem_count()).collect();
 
-    println!("numel_list:\n{numel_list:?}\n");
+    println!("p218 numel_list:\n{numel_list:?}\n");
 
     let total: usize = numel_list.iter().sum();
 
-    println!("total: {total}\n");
+    println!("p128 total: {total}\n");
   }
 
   // page 220
 
   let (cifar2_images, cifar2_labels) = load_cifar2()?;
 
-  println!("cifar2_images:\n{cifar2_images:?}\n");
+  println!("p220 cifar2_images:\n{cifar2_images:?}\n");
 
-  println!("cifar2_labels:\n{cifar2_labels:?}\n");
+  println!("p220 cifar2_labels:\n{cifar2_labels:?}\n");
 
   let img: Tensor = cifar2_images.i(0)?;
 
-  println!("img:\n{img:?}\n");
+  println!("p220 img:\n{img:?}\n");
 
   save_tensor_as_image(&img, ColorType::Rgb8, "img.png")?;
 
   let bchw_img: Tensor = img.unsqueeze(0)?;
 
-  println!("bchw_img:\n{bchw_img:?}\n");
+  println!("p220 bchw_img:\n{bchw_img:?}\n");
 
   let output = model.forward(&bchw_img)?;
 
-  println!("output2:\n{output}\n");
+  println!("p220 output2:\n{output}\n");
 
   // page 221
 
@@ -80,7 +80,7 @@ fn main() -> ::anyhow::Result<()> {
     ..Default::default()
   };
 
-  println!("params_adam_w:\n{params_adam_w:?}\n");
+  println!("p221 params_adam_w:\n{params_adam_w:?}\n");
 
   let mut optimizer: AdamW = AdamW::new(var_vec, params_adam_w)?;
 
@@ -335,6 +335,8 @@ fn validate_all<M: Module>(
   cifar2_images: &Tensor,
   cifar2_labels: &Tensor,
 ) -> Result<f64> {
+  // p223
+
   let n = cifar2_images.dim(0)?;
 
   let mut valid_count: usize = 0;
